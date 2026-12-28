@@ -107,6 +107,18 @@ describe("oneOf", () => {
     expect(parser.parse("y").result).toBe("y");
     expect(parser.parse("1").result).toBeUndefined();
   });
+
+  test("error on empty input / EOF", () => {
+    const parser = oneOf("xyz");
+    const empty = parser.parse("");
+    expect(empty.isError).toBeTrue();
+    expect(empty.result).toBeUndefined();
+    expect(empty.index).toBe(0);
+
+    const chained = oneOf("x").and(oneOf("y")).parse("x");
+    expect(chained.isError).toBeTrue();
+    expect(chained.index).toBe(1);
+  });
 });
 
 describe("noneOf", () => {
@@ -115,6 +127,14 @@ describe("noneOf", () => {
     expect(parser.parse("a").result).toBe("a");
     expect(parser.parse("b").result).toBe("b");
     expect(parser.parse("x").result).toBeUndefined();
+  });
+
+  test("error on empty input / EOF", () => {
+    const parser = noneOf("xyz");
+    const empty = parser.parse("");
+    expect(empty.isError).toBeTrue();
+    expect(empty.result).toBeUndefined();
+    expect(empty.index).toBe(0);
   });
 });
 

@@ -161,6 +161,10 @@ export const oneOf = (chars: string) =>
 
     if (isError) return withResult(state);
 
+    if (index >= target.length) {
+      return withError(state, "Unexpected end of input");
+    }
+
     const char = target.charAt(index);
     if (!chars.includes(char)) {
       return withError(
@@ -180,6 +184,10 @@ export const noneOf = (chars: string) =>
     const { target, index, isError } = state;
 
     if (isError) return withResult(state);
+
+    if (index >= target.length) {
+      return withError(state, "Unexpected end of input");
+    }
 
     const char = target.charAt(index);
     if (chars.includes(char)) {

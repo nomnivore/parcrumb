@@ -352,8 +352,7 @@ export const separatedList1 = <T>(
   item: Parser<T>,
   separator: Parser<unknown>,
 ) =>
-  // TODO: write tests
-  separatedList(item, separator).andThen((state) => {
+  separatedList(item, separator).andThen<T[]>((state) => {
     if (!isParserResult(state)) return state;
 
     if (state.result.length < 1)

@@ -1,5 +1,5 @@
-import type { Parser, ParserStateInter, StateTransformer } from "../parser";
-import { createParser, isParserResult, withError, withResult } from "../parser";
+import type { Parser, ParserStateInter, StateTransformer } from "../parser.ts";
+import { createParser, isParserResult, withError, withResult } from "../parser.ts";
 
 /**
  * creates a new parser that will first run the a parser and then apply a function to the result

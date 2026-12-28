@@ -5,7 +5,7 @@ import {
   withError,
   withResult,
   type ParserStateInter,
-} from "../parser";
+} from "../parser.ts";
 
 export type ParserTuple<A extends unknown[]> = {
   [K in keyof A]: Parser<A[K]>;

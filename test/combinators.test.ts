@@ -2,14 +2,17 @@ import { expect, test, describe } from "bun:test";
 import { expectTypeOf } from "expect-type";
 import {
   alt,
+  char,
   count,
   delimited,
   digit,
+  digit1,
   isNot,
   many,
   many1,
   pair,
   permutation,
+  separatedList1,
   tag,
   tuple,
 } from "../src";
@@ -131,6 +134,22 @@ describe("many1", () => {
 
     expect(parser.parse("12345").result).toHaveLength(5);
 
+    expect(parser.parse("").isError).toBeTrue();
+  });
+});
+
+describe("separatedList1", () => {
+  test("preserve the item type in the result array", () => {
+    const result = separatedList1(digit1, char(",")).run("1,23").result;
+    expectTypeOf(result).toEqualTypeOf<string[] | undefined>();
+    expect(result).toEqual(["1", "23"]);
+  });
+
+  test("infer mapped items and require at least one match", () => {
+    const parser = separatedList1(digit1.map(Number), char(","));
+    const result = parser.parse("42").result;
+    expectTypeOf(result).toEqualTypeOf<number[] | undefined>();
+    expect(result).toEqual([42]);
     expect(parser.parse("").isError).toBeTrue();
   });
 });

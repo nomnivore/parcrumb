@@ -1,5 +1,5 @@
-import { createParser, withError, withResult } from "../parser";
-import { isAlphabetic, isDigit } from "../predicates";
+import { createParser, withError, withResult } from "../parser.ts";
+import { isAlphabetic, isDigit } from "../predicates.ts";
 
 /**
  * matches a specific string exactly

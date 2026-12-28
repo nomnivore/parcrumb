@@ -1,6 +1,6 @@
 // parsers that may use one or more primitives and combinators
 
-import { Parser, createParser, withError, withResult } from "../parser";
+import { Parser, createParser, withError, withResult } from "../parser.ts";
 import {
   isAlphaNumeric,
   isAlphabetic,
@@ -8,9 +8,9 @@ import {
   isMultispace,
   isScientificNotation,
   isSpace,
-} from "../predicates";
-import { alt, terminated } from "./combinators";
-import { char, tag, takeWhile, takeWhile1 } from "./primitives";
+} from "../predicates.ts";
+import { alt, terminated } from "./combinators.ts";
+import { char, tag, takeWhile, takeWhile1 } from "./primitives.ts";
 
 export const digit0 = takeWhile(isDigit);
 export const digit1 = takeWhile1(isDigit);

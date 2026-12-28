@@ -1,4 +1,4 @@
-import { alt, tuple } from "./parsers/combinators";
+import { alt, tuple } from "./parsers/combinators.ts";
 import {
   allConsuming,
   andThen,
@@ -10,7 +10,7 @@ import {
   recognize,
   value,
   verify,
-} from "./parsers/modifiers";
+} from "./parsers/modifiers.ts";
 
 export type ParserError = {
   msg: string;

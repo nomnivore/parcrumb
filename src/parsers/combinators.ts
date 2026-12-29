@@ -202,7 +202,7 @@ export const count = <T>(parser: Parser<T>, count: number) =>
   });
 
 /**
- * runs the parser repeatedly until it fails, returning an array of results
+ * runs the parser until it fails or stops consuming input
  *
  * see also: `many1`
  */
@@ -216,8 +216,9 @@ export const many = <T>(parser: Parser<T>): Parser<T[]> =>
 
     let prevState = state as ParserStateInter<T>;
     while (!prevState.isError) {
+      const index = prevState.index;
       const nextState = parser.transform(prevState);
-      if (nextState.isError) break;
+      if (nextState.isError || nextState.index <= index) break;
       results.push(nextState.result as T);
       prevState = nextState;
     }
@@ -226,7 +227,7 @@ export const many = <T>(parser: Parser<T>): Parser<T[]> =>
   });
 
 /**
- * runs the parser at least once, and then repeatedly until it fails, returning an array of results
+ * like `many`, but requires at least one match that consumes input
  *
  * see also: `many`
  */
@@ -261,6 +262,7 @@ export const manyUntil = <T, U>(parser: Parser<T>, until: Parser<U>) =>
       untilState = until.transform(prevState);
       if (isParserResult(untilState)) break;
 
+      const index = prevState.index;
       prevState = parser.transform(prevState);
       if (!isParserResult(prevState)) {
         // parser failed
@@ -271,6 +273,9 @@ export const manyUntil = <T, U>(parser: Parser<T>, until: Parser<U>) =>
         );
       }
 
+      if (prevState.index <= index)
+        return withError(prevState, "ManyUntil parser did not consume input");
+
       results.push(prevState.result as T);
     }
 
@@ -279,9 +284,9 @@ export const manyUntil = <T, U>(parser: Parser<T>, until: Parser<U>) =>
 
 /**
  * runs the given parser up to `max` times, ensuring it has run at least `min` times (inclusive)
+ * with an infinite maximum, stops at the first match that consumes no input
  */
 export const manyTimes = <T>(parser: Parser<T>, min: number, max: number) =>
-  // TODO: write tests
   createParser<T[]>((state) => {
     const { isError } = state;
     if (isError) return withResult(state); // bubble errors up
@@ -295,11 +300,11 @@ export const manyTimes = <T>(parser: Parser<T>, min: number, max: number) =>
     const results: T[] = [];
 
     let prevState = state as ParserStateInter<T>;
-    // run until the `until` parser succeeds
-
     for (let i = 0; i < max; i++) {
+      const index = prevState.index;
       const nextState = parser.transform(prevState);
       if (!isParserResult(nextState)) break;
+      if (max === Infinity && nextState.index <= index) break;
 
       prevState = nextState;
       results.push(prevState.result as T);
@@ -315,7 +320,6 @@ export const manyTimes = <T>(parser: Parser<T>, min: number, max: number) =>
   });
 
 export const separatedList = <T>(item: Parser<T>, separator: Parser<unknown>) =>
-  // TODO: write tests
   createParser<T[]>((state) => {
     const { isError } = state;
 
@@ -335,11 +339,14 @@ export const separatedList = <T>(item: Parser<T>, separator: Parser<unknown>) =>
 
     while (!first.isError) {
       // match a separator first, then another item
+      const index = prevState.index;
       const sep = separator.transform(prevState);
       if (!isParserResult(sep)) break;
 
       const nextItem = item.transform(sep);
       if (!isParserResult(nextItem)) break;
+      // Either part may be empty as long as the pair consumes input.
+      if (nextItem.index <= index) break;
 
       results.push(nextItem.result as T);
       prevState = nextItem;

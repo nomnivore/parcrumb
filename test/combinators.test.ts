@@ -3,13 +3,20 @@ import { expectTypeOf } from "expect-type";
 import {
   alt,
   count,
+  createParser,
   delimited,
   digit,
   isNot,
   many,
   many1,
+  manyTimes,
+  manyUntil,
   pair,
+  type Parser,
   permutation,
+  separatedList,
+  separatedList1,
+  space0,
   tag,
   tuple,
 } from "../src";
@@ -104,6 +111,33 @@ describe("delimited", () => {
 
 // TODO: tests for preceded, terminated, separatedPair
 
+// Fail fast if a repetition keeps matching at the same index.
+function limitCalls<T>(parser: Parser<T>, limit: number) {
+  let calls = 0;
+  return createParser<T>((state) => {
+    if (++calls > limit) throw new Error("Parser called too many times");
+    return parser.transform(state);
+  });
+}
+
+describe("separatedList", () => {
+  test("stop only when the separator and item together consume nothing", () => {
+    const parser = separatedList(limitCalls(digit.opt(), 3), space0);
+    const state = parser.parse("12x");
+
+    expect(state.result).toEqual(["1", "2"]);
+    expect(state.index).toBe(2);
+  });
+
+  test("keep empty fields when the separator consumes input", () => {
+    const parser = separatedList1(digit.opt(), tag(","));
+    const state = parser.parse(",1,,");
+
+    expect(state.result).toEqual([null, "1", null, null]);
+    expect(state.index).toBe(4);
+  });
+});
+
 describe("count", () => {
   test("apply the parser n number of times", () => {
     const parser = count(digit, 5);
@@ -114,7 +148,46 @@ describe("count", () => {
   });
 });
 
+describe("manyTimes", () => {
+  test("stop at an empty match when the maximum is infinite", () => {
+    const parser = manyTimes(limitCalls(space0, 2), 1, Infinity);
+    const state = parser.parse("  x");
+
+    expect(state.result).toEqual(["  "]);
+    expect(state.index).toBe(2);
+  });
+
+  test("allow empty matches up to a finite maximum", () => {
+    expect(manyTimes(space0, 2, 2).parse("").result).toEqual(["", ""]);
+  });
+});
+
+describe("manyUntil", () => {
+  test("fail when the parser stops advancing before the terminator", () => {
+    const parser = manyUntil(limitCalls(digit.opt(), 2), tag("!"));
+    const state = parser.parse("1x");
+
+    expect(state.isError).toBeTrue();
+    expect(state.index).toBe(1);
+  });
+
+  test("allow the terminator to succeed without consuming input", () => {
+    const state = manyUntil(digit, tag("!").peek()).parse("12!");
+
+    expect(state.result).toEqual([["1", "2"], "!"]);
+    expect(state.index).toBe(2);
+  });
+});
+
 describe("many", () => {
+  test("stop without collecting a match that consumes no input", () => {
+    const parser = many(limitCalls(tag("a").opt(), 3));
+    const state = parser.parse("aab");
+
+    expect(state.result).toEqual(["a", "a"]);
+    expect(state.index).toBe(2);
+  });
+
   test("apply the parser zero or more times", () => {
     const parser = many(digit);
 
@@ -126,6 +199,12 @@ describe("many", () => {
 });
 
 describe("many1", () => {
+  test("fail if the first match consumes no input", () => {
+    const parser = many1(limitCalls(digit.peek(), 1));
+
+    expect(parser.parse("1").isError).toBeTrue();
+  });
+
   test("error if the parser fails to match at least once", () => {
     const parser = many1(digit);
 

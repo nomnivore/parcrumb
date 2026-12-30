@@ -206,7 +206,7 @@ export class Parser<T> {
    * runs the parser only if the condition is true
    * identical to `cond(this, condition)`
    */
-  cond(condition: () => boolean | boolean): Parser<T> {
+  cond(condition: (() => boolean) | boolean): Parser<T> {
     return cond(this, condition);
   }
 

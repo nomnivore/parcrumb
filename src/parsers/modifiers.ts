@@ -160,7 +160,7 @@ export const consumed = <T>(parser: Parser<T>) =>
  */
 export const cond = <T>(
   parser: Parser<T>,
-  condition: () => boolean | boolean,
+  condition: (() => boolean) | boolean,
 ) =>
   createParser<T>((state) => {
     const { isError } = state;

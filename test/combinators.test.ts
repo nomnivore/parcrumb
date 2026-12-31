@@ -63,6 +63,31 @@ describe("alt", () => {
     expect(parser.parse("baz").isError).toBeTrue();
   });
 
+  test("keep errors from the furthest failure regardless of branch order", () => {
+    const letBranch = tuple(tag("let"), tag(" x"));
+    const constant = tag("const");
+    const expected = [
+      ...letBranch.parse("let y").errors,
+      { msg: "No parser matched in 'alt'", index: 3 },
+    ];
+
+    expect(alt(letBranch, constant).parse("let y").errors).toEqual(expected);
+    expect(alt(constant, letBranch).parse("let y").errors).toEqual(expected);
+  });
+
+  test("prefer the first failure on a tie", () => {
+    const parser = alt(tag("foo"), tag("bar"));
+    expect(parser.parse("baz").errors).toEqual([
+      ...tag("foo").parse("baz").errors,
+      { msg: "No parser matched in 'alt'", index: 0 },
+    ]);
+  });
+
+  test("discard failed branch errors when another branch succeeds", () => {
+    const parser = alt(tuple(tag("let"), tag(" x")), tag("let"));
+    expect(parser.parse("let y")).toEqual(tag("let").parse("let y"));
+  });
+
   test("properly extract the type of the result", () => {
     const parser = alt(tag("count: "), digit.map(parseInt));
 

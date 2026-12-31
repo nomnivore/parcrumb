@@ -47,6 +47,7 @@ type ArrayToUnion<A extends unknown[]> = (
 
 /**
  * returns the result of the first parser that succeeds
+ * On failure, keep the errors from the branch that advanced furthest.
  */
 export const alt = <A extends unknown[]>(
   ...parsers: { [K in keyof A]: Parser<A[K]> }
@@ -56,14 +57,18 @@ export const alt = <A extends unknown[]>(
 
     if (isError) return withResult(state); // bubble errors up
 
+    let furthest: ParserStateInter<unknown> | undefined;
     for (const parser of parsers) {
       const nextState = parser.transform({ ...state });
       if (!nextState.isError) {
         return withResult(nextState, nextState.result as ArrayToUnion<A>);
       }
+      if (!furthest || nextState.index > furthest.index) {
+        furthest = nextState;
+      }
     }
 
-    return withError(state, "No parser matched in 'alt'");
+    return withError(furthest ?? state, "No parser matched in 'alt'");
   });
 
 /**
